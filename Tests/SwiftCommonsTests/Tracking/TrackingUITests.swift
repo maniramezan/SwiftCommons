@@ -211,6 +211,7 @@ private struct GridRoot: View {
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
+        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
@@ -248,6 +249,7 @@ private struct GridRoot: View {
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
+        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         model.present = false
