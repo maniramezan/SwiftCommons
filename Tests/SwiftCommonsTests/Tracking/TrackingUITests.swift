@@ -263,6 +263,7 @@ private struct GridRoot: View {
         model.enabled = true
         try await clock.waitForSleepers(1)
         model.paused = true
+        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await waitUntil("pause cancellation") { clock.sleeperCount == 0 }
         model.paused = false
         try await clock.waitForSleepers(1)
