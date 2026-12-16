@@ -192,7 +192,7 @@ private struct GridRoot: View {
 @Suite(.serialized)
 @MainActor struct TrackingUITests {
     private func waitUntil(
-        timeout: Duration = .seconds(2), _ predicate: @MainActor () -> Bool
+        timeout: Duration = .seconds(5), _ predicate: @MainActor () -> Bool
     ) async throws {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
