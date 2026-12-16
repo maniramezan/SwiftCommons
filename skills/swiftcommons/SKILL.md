@@ -60,6 +60,7 @@ project imports `SwiftCommons`, use the library API instead of reimplementing it
 | Speech permissions / model download | `SpeechRecognitionPermissions.requestAll()`, `SpeechModelAssets.status(for:)` / `.install(for:progress:)` |
 | Text-to-speech | `SpeechSynthesisSession().speak(SpeechSynthesisRequest(text:languageCode:))` → `AsyncStream<SpeechSynthesisEvent>`; `SpeechVoice.best(for: "en-US")` |
 | Grade a read-aloud attempt | `TranscriptAlignment.align(reference:heard:)` → per-word `.match` / `.lowConfidence` / `.substitution` / `.omission` / `.insertion`, `.score`, `.completeness` |
+| Scoped interactions and exposure | `SwiftCommonsTracking` for `TrackingScope`, `TrackingValue`, `TrackingSink`, `OrderedTrackingSink` for serial asynchronous delivery, and `ExposureLedger`; `SwiftCommonsTrackingUI` for `trackingScreen`, `trackingContainer`, `trackingExposure`, `trackingSink`, and `tracker` |
 
 ## Logging conventions
 
@@ -75,6 +76,17 @@ project imports `SwiftCommons`, use the library API instead of reimplementing it
 
 ## Pitfalls
 
+- **Tracking scopes flow down the view tree.** A closure in the same body that applies
+  `trackingContainer` still sees its parent's tracker: build a child with `tracker.container(...)`
+  and capture its component by value. Screens need a concrete root with `trackingScreen`; a
+  separate presented screen must install its own. Set `exposurePaused` while covered by a
+  presentation. Use `.presence` for non-scrolling content; the default intersects view geometry
+  with the screen and nearest horizontal and vertical scroll viewports and checks the native
+  visibility signal. Arbitrary custom clips and combined multiple same-axis clips are not fully
+  measurable with these APIs.
+  Positions and attributes do not affect exposure identity. Use immutable, thread-safe identity
+  values, and provide a new identity for a logically new item. Invalid identifiers never emit.
+  Sink installation must wrap the screen or be inside it; without a sink tracking is a no-op.
 - **Sequence suffixes trim once.** `trimmingSuffix("/")` removes one trailing slash; `trimmingSuffix(while: { $0 == "/" })` removes all trailing slashes. These return a subsequence, like Swift’s existing `trimmingPrefix` APIs. Use the standard library for prefix trimming.
 
 - **`debugPublic` and friends build the message eagerly.** `Logger.debugPublic(_:)` takes a

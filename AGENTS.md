@@ -4,7 +4,7 @@ Primary agent guidance for this repository (Codex, Claude, and any other coding 
 
 ## Project Overview
 
-SwiftCommons is a Swift Package Manager library providing Foundation extensions and utilities. It targets macOS 15+, iOS 18+, and Mac Catalyst 18+ (declared for the whole package, with or without the `SwiftData` trait). The package uses Swift 6 language mode (`swift-tools-version: 6.2`) and its main library has no runtime dependencies. `SwiftCommonsTestSupport` uses TestCommons 0.3.0 for its fake clock.
+SwiftCommons is a Swift Package Manager library providing Foundation extensions and utilities. It targets macOS 15+, iOS 18+, and Mac Catalyst 18+ (declared for the whole package, with or without the `SwiftData` trait). The package uses Swift 6 language mode (`swift-tools-version: 6.2`) and its main library has no runtime dependencies. `SwiftCommonsTestSupport` uses TestCommons 0.5.0 or later for its fake clock.
 
 ## Build and Test
 
@@ -57,6 +57,10 @@ See `CONTRIBUTING.md` for formatting and documentation conventions, and
     `SwiftDataSyncStore`, `SwiftDataBackgroundSyncStore`, `SyncMetadata`, and the SwiftData
     conveniences are behind the `SwiftData` trait
   - `Errors`: `AnySendableError`, a value snapshot of any `Error`
+- `Sources/SwiftCommonsTracking`: Foundation-only scoped tracking values, events, validation,
+  exposure policy, and a thread-safe exposure ledger. It depends on `SwiftCommons` for logging.
+- `Sources/SwiftCommonsTrackingUI`: the sole SwiftUI-importing product, binding scopes and
+  visibility to SwiftUI without rendering UI. Keep the other library targets free of SwiftUI.
 - `Sources/SwiftCommonsTestSupport`: a separate library product with test-only helpers for consumers
   of `SwiftCommons` (fake clock, `LoadingState` assertions, in-memory SwiftData context helper, and
   sync fixtures: `makeInMemorySyncContainer(for:)`, `SyncResponseDTO.fixture(...)`,
@@ -225,7 +229,7 @@ See `CONTRIBUTING.md` for formatting and documentation conventions, and
 - Test support (separate product): `Sources/SwiftCommonsTestSupport/`
 - Tests: `Tests/SwiftCommonsTests/`
 - DocC catalogs: one `<Module>.docc` per module under `Sources/<Module>/`. `scripts/docs/generate.sh`
-  builds all three into one combined site (`--enable-experimental-combined-documentation`), and CI
+  builds all five into one combined site (`--enable-experimental-combined-documentation`), and CI
   runs `docc convert --warnings-as-errors --analyze` on each catalog, so a new public symbol's
   doc comment and any `` ``Symbol`` `` link must resolve within its own module.
 

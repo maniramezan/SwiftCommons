@@ -106,7 +106,7 @@ jobs:
       # module's graphs (`Module.symbols.json` and `Module@Extended.symbols.json`).
       - name: Generate DocC
         run: |
-          for module in SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport; do
+          for module in SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport SwiftCommonsTracking SwiftCommonsTrackingUI; do
             mkdir -p "/tmp/symbolgraphs-${module}"
             cp "/tmp/symbolgraphs/${module}.symbols.json" "/tmp/symbolgraphs-${module}/"
             find /tmp/symbolgraphs -name "${module}@*.symbols.json" \

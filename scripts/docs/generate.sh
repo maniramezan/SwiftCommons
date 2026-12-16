@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_name="${1:-SwiftCommons}"
-targets=(SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport)
+targets=(SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport SwiftCommonsTracking SwiftCommonsTrackingUI)
 
 docc_output_dir="/tmp/docc"
 
@@ -14,7 +14,7 @@ for target in "${targets[@]}"; do
 done
 
 # Build with every trait so the docs cover the whole API (SwiftData is default; CSV is opt-in).
-# Combined documentation puts all three modules in one site.
+# Combined documentation puts all modules in one site.
 swift package --enable-all-traits --allow-writing-to-directory "$docc_output_dir" \
     generate-documentation \
     "${target_args[@]}" \
