@@ -8,11 +8,15 @@ multi-ecosystem-groups:
 updates:
   - package-ecosystem: swift
     directory: /
+    commit-message:
+      prefix: "chore(deps)"
     patterns:
       - '*'
     multi-ecosystem-group: dependencies
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: "chore(deps)"
     ignore:
       - dependency-name: swift-actions/setup-swift
         update-types:
