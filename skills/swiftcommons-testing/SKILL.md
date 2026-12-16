@@ -17,6 +17,12 @@ into app targets.
 
 ## Time: `ManualClock`
 
+For SwiftUI tracking dwell, inject `TestCommons.ManualClock` via
+`.environment(\.trackingClock, clock)`, wait with `try await clock.waitForSleepers(1)`,
+then advance it synchronously. This is a Swift `Clock<Duration>`, not the
+`SwiftCommonsTestSupport.ManualClock` adapter for `DelayClock`. Use a hosted view for
+visibility and lifecycle tests; a tap and an exposure are independent events.
+
 `withRetry`, `withTimeout`, and `Debouncer` accept a `clock:`. In tests, inject the fake clock so no test sleeps
 in real time.
 

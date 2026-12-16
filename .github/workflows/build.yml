@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-latest
+    runs-on: macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -106,7 +106,7 @@ jobs:
       # module's graphs (`Module.symbols.json` and `Module@Extended.symbols.json`).
       - name: Generate DocC
         run: |
-          for module in SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport; do
+          for module in SwiftCommons SwiftCommonsSpeech SwiftCommonsTestSupport SwiftCommonsTracking SwiftCommonsTrackingUI; do
             mkdir -p "/tmp/symbolgraphs-${module}"
             cp "/tmp/symbolgraphs/${module}.symbols.json" "/tmp/symbolgraphs-${module}/"
             find /tmp/symbolgraphs -name "${module}@*.symbols.json" \

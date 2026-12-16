@@ -22,7 +22,7 @@ dependencies: [
 ]
 ```
 
-SwiftCommons ships three products:
+SwiftCommons ships five products:
 
 - **`SwiftCommons`** — the main library. Add this to any target that uses the APIs below.
 - **`SwiftCommonsTestSupport`** — test-only helpers (a TestCommons-backed fake clock, `LoadingState` assertions,
@@ -30,6 +30,9 @@ SwiftCommons ships three products:
 - **`SwiftCommonsSpeech`** — on-device speech-to-text, text-to-speech, and read-aloud transcript
   alignment (see [Speech](#speech)). A separate product so apps that don't use speech don't link
   `Speech` or `AVFAudio`. Live recognition needs iOS 26 / macOS 26.
+- **`SwiftCommonsTracking`** — Foundation-only scoped tracking, typed values and exposure ledger.
+- **`SwiftCommonsTrackingUI`** — SwiftUI scope propagation and exposure measurement. Link this
+  separately when using the view modifiers.
 
 ```swift
 .target(name: "MyApp", dependencies: [

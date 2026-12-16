@@ -15,6 +15,12 @@ let package = Package(
         .library(
             name: "SwiftCommonsSpeech",
             targets: ["SwiftCommonsSpeech"]),
+        .library(
+            name: "SwiftCommonsTracking",
+            targets: ["SwiftCommonsTracking"]),
+        .library(
+            name: "SwiftCommonsTrackingUI",
+            targets: ["SwiftCommonsTrackingUI"]),
     ],
     traits: [
         .trait(
@@ -27,7 +33,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0"),
-        .package(url: "https://github.com/maniramezan/SwiftTestCommons.git", from: "0.3.0"),
+        .package(url: "https://github.com/maniramezan/SwiftTestCommons.git", from: "0.5.0"),
     ],
     targets: [
         .target(
@@ -41,9 +47,20 @@ let package = Package(
         .target(
             name: "SwiftCommonsSpeech",
             dependencies: ["SwiftCommons"]),
+        .target(
+            name: "SwiftCommonsTracking",
+            dependencies: ["SwiftCommons"]),
+        .target(
+            name: "SwiftCommonsTrackingUI",
+            dependencies: ["SwiftCommonsTracking"]),
         .testTarget(
             name: "SwiftCommonsTests",
-            dependencies: ["SwiftCommons", "SwiftCommonsTestSupport", "SwiftCommonsSpeech"],
+            dependencies: [
+                "SwiftCommons", "SwiftCommonsTestSupport", "SwiftCommonsSpeech",
+                "SwiftCommonsTracking", "SwiftCommonsTrackingUI",
+                .product(name: "TestCommons", package: "SwiftTestCommons"),
+                .product(name: "TestCommonsUI", package: "SwiftTestCommons"),
+            ],
             plugins: [
                 .plugin(name: "SwiftFormatLintPlugin")
             ]),
