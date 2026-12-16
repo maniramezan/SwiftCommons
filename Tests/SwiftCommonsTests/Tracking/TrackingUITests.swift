@@ -20,12 +20,15 @@ private final class Sink: TrackingSink {
 }
 
 @MainActor @Observable private final class Model {
+    @ObservationIgnored var itemRemoved = false
+    @ObservationIgnored var screenRemoved = false
     var present = true
     var screenPresent = true
     var paused = false
     var enabled = true
     var phase: ScenePhase = .active
     var identity = 1
+    let replacementClock = TestCommons.ManualClock()
     var position = 1
     var source = ExposureSource.presence
     var container = false
@@ -68,14 +71,16 @@ private struct RootView: View {
                                 .trackingContainer(ID.shelf, tracksExposure: true)
                         } else {
                             ItemView(model: model).trackingContainer(ID.shelf)
+                                .onDisappear { model.itemRemoved = true }
                         }
                     }
                 }
                 .trackingScreen(ID.catalog, exposurePaused: model.paused)
+                .onDisappear { model.screenRemoved = true }
             }
         }
         .trackingSink(sink)
-        .environment(\.trackingClock, clock)
+        .environment(\.trackingClock, model.identity == 1 ? clock : model.replacementClock)
         .environment(\.scenePhase, model.phase)
     }
 }
@@ -200,7 +205,7 @@ private struct GridRoot: View {
         while !predicate() && clock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
-        #expect(predicate(), "\(description)")
+        try #require(predicate(), "\(description)")
     }
 
     @Test func dwellAndSnapshot() async throws {
@@ -216,7 +221,7 @@ private struct GridRoot: View {
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         model.position = 2
-        try await Task.sleep(for: .milliseconds(50))
+        try #require(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         clock.advance(by: .milliseconds(1))
         try await waitUntil("first viewed event") { sink.events.count == 1 }
         guard case .viewed(let item) = try #require(sink.events.first) else {
@@ -227,14 +232,14 @@ private struct GridRoot: View {
         #expect(item.attributes["item_id"] == .int(2))
         #expect(item.containers == ["shelf"])
         model.present = false
-        try await Task.sleep(for: .milliseconds(50))
+        try await waitUntil("item removed") { model.itemRemoved }
         model.present = true
         try await waitUntil("presentation reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await Task.sleep(for: .milliseconds(50))
         #expect(sink.events.count == 1)
         model.screenPresent = false
-        try await Task.sleep(for: .milliseconds(50))
+        try await waitUntil("screen removed") { model.screenRemoved }
         model.screenPresent = true
         try await waitUntil("screen reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
@@ -276,13 +281,16 @@ private struct GridRoot: View {
         try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.identity = 2
-        try await Task.sleep(for: .milliseconds(50))
+        try await waitUntil("replacement cancels the original dwell and starts its own") {
+            clock.sleeperCount == 0 && model.replacementClock.sleeperCount == 1
+        }
         clock.advance(by: .milliseconds(1))
+        model.replacementClock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
-        clock.advance(by: .milliseconds(499))
+        model.replacementClock.advance(by: .milliseconds(1))
         try await waitUntil("identity 2 viewed event") { sink.events.count == 1 }
         model.identity = 1
-        try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
+        try await waitUntil("restored identity sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("identity 1 viewed event") { sink.events.count == 2 }
     }

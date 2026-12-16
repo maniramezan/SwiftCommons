@@ -5,7 +5,7 @@ name: PR Title
 # commit that no bump rule matches and no release ever fires for it.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -14,10 +14,10 @@ permissions:
 jobs:
   lint:
     name: Validate PR title
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: amannn/action-semantic-pull-request@v6.1.4
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
