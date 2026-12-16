@@ -212,7 +212,7 @@ private struct GridRoot: View {
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
         #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
-        try await clock.waitForSleepers(1)
+        try await waitUntil("initial exposure sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         model.position = 2
@@ -229,14 +229,14 @@ private struct GridRoot: View {
         model.present = false
         try await Task.sleep(for: .milliseconds(50))
         model.present = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("presentation reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await Task.sleep(for: .milliseconds(50))
         #expect(sink.events.count == 1)
         model.screenPresent = false
         try await Task.sleep(for: .milliseconds(50))
         model.screenPresent = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("screen reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("second viewed event") { sink.events.count == 2 }
     }
@@ -250,12 +250,12 @@ private struct GridRoot: View {
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
         #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
-        try await clock.waitForSleepers(1)
+        try await waitUntil("initial cancellation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.present = false
         try await waitUntil("presentation cancellation") { clock.sleeperCount == 0 }
         model.present = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("re-enabled sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         model.enabled = false
@@ -263,17 +263,17 @@ private struct GridRoot: View {
         clock.advance(by: .seconds(1))
         #expect(sink.events.isEmpty)
         model.enabled = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("pause re-enabled sleeper") { clock.sleeperCount >= 1 }
         model.paused = true
         #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await waitUntil("pause cancellation") { clock.sleeperCount == 0 }
         model.paused = false
-        try await clock.waitForSleepers(1)
+        try await waitUntil("background reactivation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.phase = .background
         try await waitUntil("background cancellation") { clock.sleeperCount == 0 }
         model.phase = .active
-        try await clock.waitForSleepers(1)
+        try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.identity = 2
         try await Task.sleep(for: .milliseconds(50))
@@ -282,7 +282,7 @@ private struct GridRoot: View {
         clock.advance(by: .milliseconds(499))
         try await waitUntil("identity 2 viewed event") { sink.events.count == 1 }
         model.identity = 1
-        try await clock.waitForSleepers(1)
+        try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("identity 1 viewed event") { sink.events.count == 2 }
     }
@@ -295,7 +295,7 @@ private struct GridRoot: View {
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("tap test exposure sleeper") { clock.sleeperCount >= 1 }
         model.tap = true
         try await waitUntil("invalid tap remains the only event") { sink.events.count == 1 }
         guard case .tapped(let item) = try #require(sink.events.first) else {
@@ -323,7 +323,7 @@ private struct GridRoot: View {
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("container exposure sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("threshold viewed event") { sink.events.count == 1 }
         guard case .viewed(let element) = try #require(sink.events.first) else {
@@ -348,7 +348,7 @@ private struct GridRoot: View {
             below.close()
             threshold.close()
         }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("visible fraction sleeper") { clock.sleeperCount >= 1 }
         try await Task.sleep(for: .milliseconds(100))
         #expect(clock.sleeperCount == 1)
         clock.advance(by: .milliseconds(500))
@@ -370,7 +370,7 @@ private struct GridRoot: View {
             below.close()
             above.close()
         }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("nested fraction sleeper") { clock.sleeperCount >= 1 }
         try await Task.sleep(for: .milliseconds(100))
         #expect(clock.sleeperCount == 1)
         clock.advance(by: .milliseconds(500))
@@ -386,12 +386,12 @@ private struct GridRoot: View {
             ScrollingRoot(model: model, sink: sink, clock: clock),
             size: CGSize(width: 100, height: 100))
         defer { hosted.close() }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("scroll initial sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.scrollFirst = false
         try await waitUntil("item removal cancellation") { clock.sleeperCount == 0 }
         model.scrollFirst = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("scroll reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         clock.advance(by: .milliseconds(1))
@@ -399,7 +399,7 @@ private struct GridRoot: View {
         model.scrollFirst = false
         try await Task.sleep(for: .milliseconds(100))
         model.scrollFirst = true
-        try await clock.waitForSleepers(1)
+        try await waitUntil("scroll second reappearance sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await Task.sleep(for: .milliseconds(50))
         #expect(sink.events.count == 1)
@@ -425,7 +425,7 @@ private struct GridRoot: View {
             GridRoot(sink: sink, clock: clock),
             size: CGSize(width: 100, height: 100))
         defer { hosted.close() }
-        try await clock.waitForSleepers(1)
+        try await waitUntil("lazy grid exposure sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("lazy exposure viewed event") { sink.events.count == 1 }
     }
