@@ -28,6 +28,7 @@ private final class Sink: TrackingSink {
     var enabled = true
     var phase: ScenePhase = .active
     var identity = 1
+    var replacementClockEnabled = false
     let replacementClock = TestCommons.ManualClock()
     var position = 1
     var source = ExposureSource.presence
@@ -80,7 +81,10 @@ private struct RootView: View {
             }
         }
         .trackingSink(sink)
-        .environment(\.trackingClock, model.identity == 1 ? clock : model.replacementClock)
+        .environment(
+            \.trackingClock,
+            model.replacementClockEnabled ? model.replacementClock : clock
+        )
         .environment(\.scenePhase, model.phase)
     }
 }
@@ -280,6 +284,8 @@ private struct GridRoot: View {
         model.phase = .active
         try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
+        model.replacementClockEnabled = true
+        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         model.identity = 2
         try await waitUntil("replacement cancels the original dwell and starts its own") {
             clock.sleeperCount == 0 && model.replacementClock.sleeperCount == 1
@@ -289,6 +295,8 @@ private struct GridRoot: View {
         #expect(sink.events.isEmpty)
         model.replacementClock.advance(by: .milliseconds(1))
         try await waitUntil("identity 2 viewed event") { sink.events.count == 1 }
+        model.replacementClockEnabled = false
+        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         model.identity = 1
         try await waitUntil("restored identity sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
