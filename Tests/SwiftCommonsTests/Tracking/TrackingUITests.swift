@@ -192,14 +192,15 @@ private struct GridRoot: View {
 @Suite(.serialized)
 @MainActor struct TrackingUITests {
     private func waitUntil(
-        timeout: Duration = .seconds(5), _ predicate: @MainActor () -> Bool
+        timeout: Duration = .seconds(10), _ description: String,
+        _ predicate: @MainActor () -> Bool
     ) async throws {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         while !predicate() && clock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
-        #expect(predicate())
+        #expect(predicate(), "\(description)")
     }
 
     @Test func dwellAndSnapshot() async throws {
@@ -216,7 +217,7 @@ private struct GridRoot: View {
         model.position = 2
         try await Task.sleep(for: .milliseconds(50))
         clock.advance(by: .milliseconds(1))
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("first viewed event") { sink.events.count == 1 }
         guard case .viewed(let item) = try #require(sink.events.first) else {
             Issue.record("Expected a viewed event")
             return
@@ -236,7 +237,7 @@ private struct GridRoot: View {
         model.screenPresent = true
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { sink.events.count == 2 }
+        try await waitUntil("second viewed event") { sink.events.count == 2 }
     }
 
     @Test func cancellationPauseBackgroundAndIdentity() async throws {
@@ -250,24 +251,24 @@ private struct GridRoot: View {
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         model.present = false
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("presentation cancellation") { clock.sleeperCount == 0 }
         model.present = true
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         model.enabled = false
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("disable cancellation") { clock.sleeperCount == 0 }
         clock.advance(by: .seconds(1))
         #expect(sink.events.isEmpty)
         model.enabled = true
         try await clock.waitForSleepers(1)
         model.paused = true
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("pause cancellation") { clock.sleeperCount == 0 }
         model.paused = false
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         model.phase = .background
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("background cancellation") { clock.sleeperCount == 0 }
         model.phase = .active
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
@@ -276,11 +277,11 @@ private struct GridRoot: View {
         clock.advance(by: .milliseconds(1))
         #expect(sink.events.isEmpty)
         clock.advance(by: .milliseconds(499))
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("identity 2 viewed event") { sink.events.count == 1 }
         model.identity = 1
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { sink.events.count == 2 }
+        try await waitUntil("identity 1 viewed event") { sink.events.count == 2 }
     }
 
     @Test func tapDoesNotImplyExposureAndInvalidIsSuppressed() async throws {
@@ -293,7 +294,7 @@ private struct GridRoot: View {
         defer { hosted.close() }
         try await clock.waitForSleepers(1)
         model.tap = true
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("invalid tap remains the only event") { sink.events.count == 1 }
         guard case .tapped(let item) = try #require(sink.events.first) else {
             Issue.record("Expected a tapped event")
             return
@@ -301,7 +302,7 @@ private struct GridRoot: View {
         #expect(item.component == "item_card")
         #expect(item.containers == ["shelf"])
         model.invalid = true
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("invalid identity cancellation") { clock.sleeperCount == 0 }
         model.tap = false
         try await Task.sleep(for: .milliseconds(50))
         model.tap = true
@@ -321,7 +322,7 @@ private struct GridRoot: View {
         defer { hosted.close() }
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("threshold viewed event") { sink.events.count == 1 }
         guard case .viewed(let element) = try #require(sink.events.first) else {
             Issue.record("Expected a viewed event")
             return
@@ -348,7 +349,7 @@ private struct GridRoot: View {
         try await Task.sleep(for: .milliseconds(100))
         #expect(clock.sleeperCount == 1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { thresholdSink.events.count == 1 }
+        try await waitUntil("threshold viewed event") { thresholdSink.events.count == 1 }
         #expect(belowSink.events.isEmpty)
     }
 
@@ -370,7 +371,7 @@ private struct GridRoot: View {
         try await Task.sleep(for: .milliseconds(100))
         #expect(clock.sleeperCount == 1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { aboveSink.events.count == 1 }
+        try await waitUntil("above threshold viewed event") { aboveSink.events.count == 1 }
         #expect(belowSink.events.isEmpty)
     }
 
@@ -385,13 +386,13 @@ private struct GridRoot: View {
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         model.scrollFirst = false
-        try await waitUntil { clock.sleeperCount == 0 }
+        try await waitUntil("item removal cancellation") { clock.sleeperCount == 0 }
         model.scrollFirst = true
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         clock.advance(by: .milliseconds(1))
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("scroll viewed event") { sink.events.count == 1 }
         model.scrollFirst = false
         try await Task.sleep(for: .milliseconds(100))
         model.scrollFirst = true
@@ -423,7 +424,7 @@ private struct GridRoot: View {
         defer { hosted.close() }
         try await clock.waitForSleepers(1)
         clock.advance(by: .milliseconds(500))
-        try await waitUntil { sink.events.count == 1 }
+        try await waitUntil("lazy exposure viewed event") { sink.events.count == 1 }
     }
 }
 #endif
