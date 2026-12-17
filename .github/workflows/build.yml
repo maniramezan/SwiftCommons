@@ -13,15 +13,15 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-26
+    runs-on: xcode-27
+    env:
+      SWIFT_VERSION: "6.4.4"
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Set up Swift
-        uses: swift-actions/setup-swift@v2.4.0
-        with:
-          swift-version: "6.2"
+        run: bash scripts/ci/setup-swift.sh "$SWIFT_VERSION"
 
       - name: Cache SwiftPM
         uses: actions/cache@v6.1.0
@@ -29,9 +29,9 @@ jobs:
           path: |
             .build
             .swiftpm
-          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode27-swift${{ env.SWIFT_VERSION }}-spm-${{ hashFiles('Package.swift', 'Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-spm-
+            ${{ runner.os }}-${{ runner.arch }}-xcode27-swift${{ env.SWIFT_VERSION }}-spm-
 
       - name: Swift Format Lint
         run: |
@@ -93,6 +93,14 @@ jobs:
             echo "::error::Line coverage ${coverage}% is below the required ${MIN_COVERAGE}% minimum."
             exit 1
           fi
+
+      - name: Repeat all-traits tests on pull requests
+        if: github.event_name == 'pull_request'
+        run: |
+          for run in 2 3 4 5; do
+            echo "All-traits test run $run of 5"
+            swift test --enable-all-traits --enable-code-coverage --skip-build
+          done
 
       - name: Build Symbol Graphs
         run: |
