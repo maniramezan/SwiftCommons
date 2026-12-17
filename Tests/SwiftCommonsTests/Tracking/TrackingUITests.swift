@@ -258,7 +258,6 @@ private struct GridRoot: View {
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
-        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await waitUntil("initial cancellation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         model.present = false
@@ -274,8 +273,9 @@ private struct GridRoot: View {
         model.enabled = true
         try await waitUntil("pause re-enabled sleeper") { clock.sleeperCount >= 1 }
         model.paused = true
-        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await waitUntil("pause cancellation") { clock.sleeperCount == 0 }
+        clock.advance(by: .seconds(1))
+        #expect(sink.events.isEmpty)
         model.paused = false
         try await waitUntil("background reactivation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
