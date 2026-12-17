@@ -24,12 +24,6 @@ private final class Sink: TrackingSink {
     @ObservationIgnored var screenRemoved = false
     var present = true
     var screenPresent = true
-    var paused = false
-    var enabled = true
-    var phase: ScenePhase = .active
-    var identity = 1
-    var replacementClockEnabled = false
-    let replacementClock = TestCommons.ManualClock()
     var position = 1
     var source = ExposureSource.presence
     var container = false
@@ -41,6 +35,8 @@ private final class Sink: TrackingSink {
 private struct ItemView: View {
     @Environment(\.tracker) var tracker
     let model: Model
+    let identity: Int
+    let enabled: Bool
 
     var body: some View {
         let element = tracker.component(
@@ -48,7 +44,7 @@ private struct ItemView: View {
             attributes: ["item_id": .int(model.position)])
         Color.blue.frame(width: 100, height: 100)
             .trackingExposure(
-                element, identity: model.identity, source: model.source, isEnabled: model.enabled
+                element, identity: identity, source: model.source, isEnabled: enabled
             )
             .onChange(of: model.tap) { _, tapped in
                 if tapped { tracker.tapped(element) }
@@ -59,33 +55,36 @@ private struct ItemView: View {
 private struct RootView: View {
     let model: Model
     let sink: Sink
-    let clock: TestCommons.ManualClock
+    var clock: TestCommons.ManualClock
+    var paused = false
+    var enabled = true
+    var phase: ScenePhase = .active
+    var identity = 1
+    var showsItem = true
 
     var body: some View {
         Group {
             if model.screenPresent {
                 ZStack {
                     Color.clear
-                    if model.present {
+                    if showsItem && model.present {
                         if model.container {
                             Color.blue.frame(width: 100, height: 100)
                                 .trackingContainer(ID.shelf, tracksExposure: true)
                         } else {
-                            ItemView(model: model).trackingContainer(ID.shelf)
+                            ItemView(model: model, identity: identity, enabled: enabled)
+                                .trackingContainer(ID.shelf)
                                 .onDisappear { model.itemRemoved = true }
                         }
                     }
                 }
-                .trackingScreen(ID.catalog, exposurePaused: model.paused)
+                .trackingScreen(ID.catalog, exposurePaused: paused)
                 .onDisappear { model.screenRemoved = true }
             }
         }
         .trackingSink(sink)
-        .environment(
-            \.trackingClock,
-            model.replacementClockEnabled ? model.replacementClock : clock
-        )
-        .environment(\.scenePhase, model.phase)
+        .environment(\.trackingClock, clock)
+        .environment(\.scenePhase, phase)
     }
 }
 
@@ -251,53 +250,61 @@ private struct GridRoot: View {
     }
 
     @Test func cancellationPauseBackgroundAndIdentity() async throws {
-        let model = Model()
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
-            RootView(model: model, sink: sink, clock: clock),
-            size: CGSize(width: 150, height: 150))
+        let replacementClock = TestCommons.ManualClock()
+        var root = RootView(model: Model(), sink: sink, clock: clock)
+        let hosted = HostedView(root, size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
+
+        func update(_ change: (inout RootView) -> Void) {
+            change(&root)
+            hosted.hosting.rootView = root
+            hosted.hosting.layoutSubtreeIfNeeded()
+        }
+
         try await waitUntil("initial cancellation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
-        model.present = false
+        update { $0.showsItem = false }
         try await waitUntil("presentation cancellation") { clock.sleeperCount == 0 }
-        model.present = true
+        update { $0.showsItem = true }
         try await waitUntil("re-enabled sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
-        model.enabled = false
+        update { $0.enabled = false }
         try await waitUntil("disable cancellation") { clock.sleeperCount == 0 }
         clock.advance(by: .seconds(1))
         #expect(sink.events.isEmpty)
-        model.enabled = true
+        update { $0.enabled = true }
         try await waitUntil("pause re-enabled sleeper") { clock.sleeperCount >= 1 }
-        model.paused = true
+        update { $0.paused = true }
         try await waitUntil("pause cancellation") { clock.sleeperCount == 0 }
         clock.advance(by: .seconds(1))
         #expect(sink.events.isEmpty)
-        model.paused = false
+        update { $0.paused = false }
         try await waitUntil("background reactivation sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
-        model.phase = .background
+        update { $0.phase = .background }
         try await waitUntil("background cancellation") { clock.sleeperCount == 0 }
-        model.phase = .active
+        update { $0.phase = .active }
         try await waitUntil("identity 1 sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
-        model.replacementClockEnabled = true
-        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
-        model.identity = 2
+        update {
+            $0.clock = replacementClock
+            $0.identity = 2
+        }
         try await waitUntil("replacement cancels the original dwell and starts its own") {
-            clock.sleeperCount == 0 && model.replacementClock.sleeperCount == 1
+            clock.sleeperCount == 0 && replacementClock.sleeperCount == 1
         }
         clock.advance(by: .milliseconds(1))
-        model.replacementClock.advance(by: .milliseconds(499))
+        replacementClock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
-        model.replacementClock.advance(by: .milliseconds(1))
+        replacementClock.advance(by: .milliseconds(1))
         try await waitUntil("identity 2 viewed event") { sink.events.count == 1 }
-        model.replacementClockEnabled = false
-        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
-        model.identity = 1
+        update {
+            $0.clock = clock
+            $0.identity = 1
+        }
         try await waitUntil("restored identity sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(500))
         try await waitUntil("identity 1 viewed event") { sink.events.count == 2 }
