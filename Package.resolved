@@ -1,5 +1,5 @@
 {
-  "originHash" : "1577dc8407fa2ce71a6c379a4ec32c204a9b63e7a2f920361660c8f99bc5df6f",
+  "originHash" : "dcdac5ff5e3cc258243b89e331f9d6f97269454ba4af1cab983aa11cc013e1a1",
   "pins" : [
     {
       "identity" : "swift-docc-plugin",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/maniramezan/SwiftTestCommons.git",
       "state" : {
-        "revision" : "d27572074e7366ece9d355cf3bfc6715a518faaa",
-        "version" : "0.6.0"
+        "revision" : "c34bd06227c8619e52b8c0a188ac535f99fa8b09",
+        "version" : "0.7.0"
       }
     }
   ],
