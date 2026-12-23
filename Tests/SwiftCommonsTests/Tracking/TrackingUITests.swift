@@ -1,8 +1,7 @@
-#if os(macOS)
+import SwiftCommonsTestSupport
 import SwiftCommonsTracking
 import SwiftCommonsTrackingUI
 import SwiftUI
-import Synchronization
 import TestCommons
 import TestCommonsUI
 import Testing
@@ -13,11 +12,7 @@ private enum ID: String {
     case invalid = "Invalid"
 }
 
-private final class Sink: TrackingSink {
-    private let storage = Mutex<[TrackingEvent]>([])
-    var events: [TrackingEvent] { storage.withLock { $0 } }
-    func record(_ event: TrackingEvent) { storage.withLock { $0.append(event) } }
-}
+private typealias Sink = RecordingTrackingSink
 
 @MainActor @Observable private final class Model {
     @ObservationIgnored var itemRemoved = false
@@ -25,6 +20,7 @@ private final class Sink: TrackingSink {
     var present = true
     var screenPresent = true
     var position = 1
+    @ObservationIgnored var renderedPosition = 1
     var source = ExposureSource.presence
     var container = false
     var invalid = false
@@ -48,6 +44,9 @@ private struct ItemView: View {
             )
             .onChange(of: model.tap) { _, tapped in
                 if tapped { tracker.tapped(element) }
+            }
+            .onChange(of: model.position) { _, position in
+                model.renderedPosition = position
             }
     }
 }
@@ -215,16 +214,15 @@ private struct GridRoot: View {
         let model = Model()
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
-        #expect(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
         try await waitUntil("initial exposure sleeper") { clock.sleeperCount >= 1 }
         clock.advance(by: .milliseconds(499))
         #expect(sink.events.isEmpty)
         model.position = 2
-        try #require(hosted.waitForStableRender(timeout: .seconds(2), minimumFrames: 2))
+        try await waitUntil("updated position rendered") { model.renderedPosition == 2 }
         clock.advance(by: .milliseconds(1))
         try await waitUntil("first viewed event") { sink.events.count == 1 }
         guard case .viewed(let item) = try #require(sink.events.first) else {
@@ -260,7 +258,7 @@ private struct GridRoot: View {
         func update(_ change: (inout RootView) -> Void) {
             change(&root)
             hosted.hosting.rootView = root
-            hosted.hosting.layoutSubtreeIfNeeded()
+            hosted.layoutHierarchy()
         }
 
         try await waitUntil("initial cancellation sleeper") { clock.sleeperCount >= 1 }
@@ -314,7 +312,7 @@ private struct GridRoot: View {
         let model = Model()
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
@@ -342,7 +340,7 @@ private struct GridRoot: View {
         model.container = true
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             RootView(model: model, sink: sink, clock: clock),
             size: CGSize(width: 150, height: 150))
         defer { hosted.close() }
@@ -361,10 +359,10 @@ private struct GridRoot: View {
         let clock = TestCommons.ManualClock()
         let belowSink = Sink()
         let thresholdSink = Sink()
-        let below = HostedView(
+        let below = HostedView.edgeToEdge(
             FractionRoot(sink: belowSink, clock: clock),
             size: CGSize(width: 100, height: 49))
-        let threshold = HostedView(
+        let threshold = HostedView.edgeToEdge(
             FractionRoot(sink: thresholdSink, clock: clock),
             size: CGSize(width: 100, height: 50))
         defer {
@@ -383,10 +381,10 @@ private struct GridRoot: View {
         let clock = TestCommons.ManualClock()
         let belowSink = Sink()
         let aboveSink = Sink()
-        let below = HostedView(
+        let below = HostedView.edgeToEdge(
             NestedFractionRoot(sink: belowSink, clock: clock, top: 40),
             size: CGSize(width: 60, height: 100))
-        let above = HostedView(
+        let above = HostedView.edgeToEdge(
             NestedFractionRoot(sink: aboveSink, clock: clock, top: 20),
             size: CGSize(width: 80, height: 100))
         defer {
@@ -405,7 +403,7 @@ private struct GridRoot: View {
         let model = Model()
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             ScrollingRoot(model: model, sink: sink, clock: clock),
             size: CGSize(width: 100, height: 100))
         defer { hosted.close() }
@@ -431,7 +429,7 @@ private struct GridRoot: View {
     @Test func sameAxisOuterViewportClipsExposure() async throws {
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             SameAxisRoot(sink: sink, clock: clock),
             size: CGSize(width: 100, height: 200))
         defer { hosted.close() }
@@ -444,7 +442,7 @@ private struct GridRoot: View {
     @Test func lazyGridExposure() async throws {
         let sink = Sink()
         let clock = TestCommons.ManualClock()
-        let hosted = HostedView(
+        let hosted = HostedView.edgeToEdge(
             GridRoot(sink: sink, clock: clock),
             size: CGSize(width: 100, height: 100))
         defer { hosted.close() }
@@ -453,4 +451,3 @@ private struct GridRoot: View {
         try await waitUntil("lazy exposure viewed event") { sink.events.count == 1 }
     }
 }
-#endif

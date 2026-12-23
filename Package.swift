@@ -42,6 +42,7 @@ let package = Package(
             name: "SwiftCommonsTestSupport",
             dependencies: [
                 "SwiftCommons",
+                "SwiftCommonsTracking",
                 .product(name: "TestCommons", package: "SwiftTestCommons"),
             ]),
         .target(

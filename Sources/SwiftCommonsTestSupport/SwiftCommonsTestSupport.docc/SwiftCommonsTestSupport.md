@@ -48,5 +48,6 @@ test defaults, and ``recordingCall(returning:into:)`` records the requests a
 
 ### Recording calls
 
+- ``RecordingTrackingSink``
 - ``Box``
 - ``recordingCall(returning:into:)``

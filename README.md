@@ -26,7 +26,7 @@ SwiftCommons ships five products:
 
 - **`SwiftCommons`** — the main library. Add this to any target that uses the APIs below.
 - **`SwiftCommonsTestSupport`** — test-only helpers (a TestCommons-backed fake clock, `LoadingState` assertions,
-  in-memory SwiftData context, sync test fixtures). Add this to your test targets only.
+  in-memory SwiftData context, sync test fixtures, a recording tracking sink). Add this to your test targets only.
 - **`SwiftCommonsSpeech`** — on-device speech-to-text, text-to-speech, and read-aloud transcript
   alignment (see [Speech](#speech)). A separate product so apps that don't use speech don't link
   `Speech` or `AVFAudio`. Live recognition needs iOS 26 / macOS 26.
