@@ -17,6 +17,9 @@ swift test
 
 # Build with verbose output
 swift build -v
+
+# Run the tests on an iOS simulator too; hosted SwiftUI lifecycles differ from macOS
+xcodebuild test -scheme SwiftCommons-Package -destination 'platform=iOS Simulator,name=<device>'
 ```
 
 Important: If using Swift development snapshots (6.3-dev), `swift test` may fail with linker errors (`ld: unknown option: -no_warn_duplicate_libraries`). This is a known toolchain bug. Tests work correctly on stable Swift releases.
@@ -64,7 +67,7 @@ See `CONTRIBUTING.md` for formatting and documentation conventions, and
 - `Sources/SwiftCommonsTestSupport`: a separate library product with test-only helpers for consumers
   of `SwiftCommons` (fake clock, `LoadingState` assertions, in-memory SwiftData context helper, and
   sync fixtures: `makeInMemorySyncContainer(for:)`, `SyncResponseDTO.fixture(...)`,
-  `SyncAppliedDTO.fixture(...)`). Depends on `SwiftCommons` and `TestCommons`; never add app-facing (non-test) APIs here.
+  `SyncAppliedDTO.fixture(...)`). Depends on `SwiftCommons`, `SwiftCommonsTracking`, and `TestCommons`; never add app-facing (non-test) APIs here.
 - `Sources/SwiftCommonsSpeech`: a separate library product for on-device speech (depends on
   `SwiftCommons`). `Recognition` (`SpeechRecognitionSession` over `SpeechAnalyzer`/`AVAudioEngine`,
   `SpeechTranscript`, `SpeechModelAssets`), `Synthesis` (`SpeechSynthesisSession` over
@@ -207,7 +210,8 @@ See `CONTRIBUTING.md` for formatting and documentation conventions, and
   `ModelContext`; and `Box<Value>` (`@MainActor` mutable capture reference) plus `recordingCall(returning:into:)`
   for recording requests made through a `SyncResourceAdapter`'s `call:` closure in tests;
   `makeInMemorySyncContainer(for:)` (adds `SyncMetadata` to the schema automatically) and
-  `SyncResponseDTO.fixture(...)` / `SyncAppliedDTO.fixture(...)` DTO builders with test defaults.
+  `SyncResponseDTO.fixture(...)` / `SyncAppliedDTO.fixture(...)` DTO builders with test defaults;
+  `RecordingTrackingSink` (thread-safe `TrackingSink` with `events`, `viewed`, and `tapped`).
 
 ## Working Agreement
 

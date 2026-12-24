@@ -22,6 +22,8 @@ For SwiftUI tracking dwell, inject `TestCommons.ManualClock` via
 then advance it synchronously. This is a Swift `Clock<Duration>`, not the
 `SwiftCommonsTestSupport.ManualClock` adapter for `DelayClock`. Use a hosted view for
 visibility and lifecycle tests; a tap and an exposure are independent events.
+Install `RecordingTrackingSink` with `.trackingSink(sink)` and assert on `sink.viewed`,
+`sink.tapped`, or `sink.events`.
 
 `withRetry`, `withTimeout`, and `Debouncer` accept a `clock:`. In tests, inject the fake clock so no test sleeps
 in real time.

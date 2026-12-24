@@ -1,5 +1,4 @@
 import Foundation
-import SwiftCommons
 
 /// A typed value attached to an element.
 public enum TrackingValue: Sendable, Hashable {
@@ -46,8 +45,6 @@ public struct TrackedElement: Sendable, Hashable {
 
 /// An immutable screen and the containers entered within it.
 public struct TrackingScope: Sendable, Hashable {
-    private static let log = LibraryLogger(subsystem: "SwiftCommonsTracking").category("scope")
-
     /// The screen identifier.
     public let screen: String
     /// Container identifiers, outermost first.
@@ -79,7 +76,7 @@ public struct TrackingScope: Sendable, Hashable {
 
     private static func validate(_ id: String) -> Bool {
         guard TrackingIDRules.isValid(id) else {
-            log.warning("Invalid tracking identifier")
+            TrackingLog.scope.warning("Invalid tracking identifier")
             return false
         }
         return true
@@ -92,7 +89,7 @@ public struct TrackingScope: Sendable, Hashable {
     ) -> TrackingScope {
         let validID = Self.validate(id.rawValue)
         let validDepth = containers.count < 3
-        if !validDepth { Self.log.warning("Tracking container depth exceeds three") }
+        if !validDepth { TrackingLog.scope.warning("Tracking container depth exceeds three") }
         return TrackingScope(
             screen: screen, containers: containers + [id.rawValue], position: position,
             attributes: self.attributes.merging(attributes) { _, inner in inner },

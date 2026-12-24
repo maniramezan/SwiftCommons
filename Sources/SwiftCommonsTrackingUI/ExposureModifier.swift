@@ -74,23 +74,15 @@ private struct VisibilityModifier: ViewModifier {
                         return VisibilitySnapshot(visible: false, hasScroll: hasScroll)
                     }
                     let frame = proxy.frame(in: .global)
-                    let local = CGRect(origin: .zero, size: proxy.size)
                     guard frame.width > 0, frame.height > 0 else {
                         return VisibilitySnapshot(visible: false, hasScroll: hasScroll)
                     }
                     let screen = screenFrame.offsetBy(dx: -frame.minX, dy: -frame.minY)
-                    var intersection = local.intersection(screen)
-                    if let horizontal {
-                        intersection = intersection.intersection(horizontal)
-                    }
-                    if let vertical {
-                        intersection = intersection.intersection(vertical)
-                    }
-                    let enough =
-                        !intersection.isNull && !intersection.isEmpty
-                        && intersection.width * intersection.height >= frame.width * frame.height
-                            * threshold
-                    return VisibilitySnapshot(visible: enough, hasScroll: hasScroll)
+                    let fraction = VisibleFraction.value(
+                        size: proxy.size, clips: [screen, horizontal, vertical].compactMap(\.self))
+                    return VisibilitySnapshot(
+                        visible: VisibleFraction.meets(threshold, fraction: fraction),
+                        hasScroll: hasScroll)
                 } action: { snapshot in
                     geometryVisible = snapshot.visible
                     hasScroll = snapshot.hasScroll
